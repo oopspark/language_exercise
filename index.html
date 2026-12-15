@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>타닥 — 다국어 타자 연습</title>
+<link rel="stylesheet" href="style.css">
+<header><strong><svg width="36" height="30" viewBox="0 0 36 30"><rect y="2" width="36" height="26" rx="7" fill="currentColor"/><path stroke="white" stroke-width="3" d="M6 10h3m4 0h3m4 0h3m4 0h3M6 15h3m4 0h3m4 0h3m4 0h3M11 21h14"/></svg>타닥</strong>
+<button id="records"><svg viewBox="0 0 24 24"><path d="M4 20V11M12 20V4M20 20V8"/></svg>연습 기록</button>
+<button id="theme" aria-label="테마 변경"><svg viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 0 0 11 11Z"/></svg></button></header>
+<main>
+<nav><div id="languages"><button>한국어</button><button>English</button><button>中文</button></div>
+<select id="mode" aria-label="연습 유형"><option>짧은 글</option><option>단어</option><option>긴 글</option></select></nav>
+<section>
+<div>타자 속도<br><b id="speed">0</b> <small id="unit">타/분</small></div>
+<div>정확도<br><b id="accuracy">100</b> %</div>
+<div>연습 시간<br><b id="timer">00:00</b></div>
+</section>
+<article>
+<div class="row"><label id="count"></label><progress max="5" value="0"></progress>
+<button id="reset" title="처음부터 다시 연습"><svg viewBox="0 0 24 24"><path d="M3 5v6h6M4 10a9 9 0 1 1 1 7"/></svg>다시 시작</button></div>
+<div id="prompt"></div>
+<textarea rows="2" id="entry" placeholder="여기에 입력하세요" aria-label="연습 입력" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+<footer><span id="hint">첫 글자를 입력하면 시간이 시작됩니다</span><button id="next">다음 문장 <kbd>↵</kbd></button></footer>
+</article>
+</main>
+<dialog><button id="close" aria-label="닫기">×</button><h2></h2><div id="summary"></div></dialog>
+<script src="app.js"></script>
+</html>
