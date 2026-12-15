@@ -5,6 +5,27 @@ const sets = [
  ['阳光透过树叶洒在地上。','每天走一小步也能走得很远。','雨后的空气很清新。','窗外是一片绿色的田野。','今天早上我出去散步了。','微风吹响了窗边的风铃。','月光照在平静的湖面上。','我喜欢一边听歌一边做饭。','星星从云层中露了出来。','睡觉前我喝了一杯热茶。']
 ]
 const words = ['햇살 바다 무지개 산책 구름 바람 모래 하늘 별빛 숲길 나무 봄날 꽃잎 마음 여행','sunshine ocean rainbow walk cloud wind sand sky starlight forest tree spring leaf heart travel','阳光 大海 彩虹 散步 白云 微风 沙子 天空 星光 森林 大树 春天 叶子 心情 旅行']
+// Match whole phrases so readings can vary with context.
+const readings = new Map([...sets[2], ...words[2].split(' ')].map((text,i)=>[text, [
+ 'yáng guāng tòu guò shù yè sǎ zài dì shang',
+ 'měi tiān zǒu yì xiǎo bù yě néng zǒu de hěn yuǎn',
+ 'yǔ hòu de kōng qì hěn qīng xīn',
+ 'chuāng wài shì yí piàn lǜ sè de tián yě',
+ 'jīn tiān zǎo shang wǒ chū qù sàn bù le',
+ 'wēi fēng chuī xiǎng le chuāng biān de fēng líng',
+ 'yuè guāng zhào zài píng jìng de hú miàn shàng',
+ 'wǒ xǐ huan yì biān tīng gē yì biān zuò fàn',
+ 'xīng xing cóng yún céng zhōng lòu le chū lái',
+ 'shuì jiào qián wǒ hē le yì bēi rè chá',
+ 'yáng guāng','dà hǎi','cǎi hóng','sàn bù','bái yún','wēi fēng','shā zi',
+ 'tiān kōng','xīng guāng','sēn lín','dà shù','chūn tiān','yè zi','xīn qíng','lǚ xíng'
+][i]]))
+function pinyinFor(text){
+ return text.match(/[^。]+。?/g).flatMap(phrase=>{
+   const syllables=readings.get(phrase)?.split(' ') || []
+   return Array.from(phrase,(_,i)=>syllables[i])
+ })
+}
 const input = $('#entry'), mode = $('#mode'), dialog = $('dialog')
 const tabs = [...$('#languages').children]
 let lang=0, items, index, start, total, hits, strokes, composing=false
@@ -52,10 +73,19 @@ function measure(){
 }
 function render(){
  const target=items[index], value=input.value
+ const tones=lang===2?pinyinFor(target):[]
+ $('#prompt').lang=input.lang
  $('#prompt').replaceChildren(...[...target].map((c,i)=>{
    const span=document.createElement('span')
    span.textContent=c
    span.className=i===value.length?'current':i<value.length?(value[i]===c?'good':'bad'):''
+   if(tones[i]){
+     const ruby=document.createElement('ruby')
+     const rt=document.createElement('rt')
+     rt.textContent=tones[i]
+     ruby.append(span,rt)
+     return ruby
+   }
    return span
  }))
  $('#hint').textContent=!start?'첫 글자를 입력하면 시간이 시작됩니다':value===target?'잘했어요! Enter를 눌러 주세요':value.length>=target.length?'오타를 수정하거나 Enter로 넘어가세요':'입력 후 Enter를 눌러 주세요'
