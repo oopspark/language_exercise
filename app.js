@@ -1,10 +1,26 @@
 const $ = s => document.querySelector(s)
 const input = $('#entry'), dialog = $('dialog')
 const key='tadak-hsk5-v1'
-const items=sentences
+const orderKey=key+'-order'
+const reviewKey=key+'-review'
+function shuffleFrom(first){
+ const order=sentences.map((_,i)=>i)
+ for(let i=order.length-1;i>first;i--){
+   const j=first+Math.floor(Math.random()*(i-first+1))
+   const tmp=order[i]
+   order[i]=order[j]
+   order[j]=tmp
+ }
+ localStorage.setItem(orderKey,JSON.stringify(order))
+ return order
+}
 const records=JSON.parse(localStorage.getItem('tadak')||'[]')
 let completed=Number(localStorage.getItem(key))||0
-let index=completed%items.length, start, composing=false
+// Legacy progress counts the completed prefix of the original syllabus.
+const order=JSON.parse(localStorage.getItem(orderKey)) || shuffleFrom(completed%sentences.length)
+let items=order.map(i=>sentences[i])
+let index=completed<items.length?completed:Number(localStorage.getItem(reviewKey))||0
+let start, composing=false
 
 function prepare(){
  start=0
@@ -86,6 +102,10 @@ function next(){
    localStorage.setItem(key,String(completed))
  }
  index=(learning?completed:index+1)%items.length
+ if(completed===items.length){
+   if(index===0)items=shuffleFrom(0).map(i=>sentences[i])
+   localStorage.setItem(reviewKey,String(index))
+ }
  prepare()
  if(learning&&completed===items.length)show('HSK 5급 학습 완료',['모든 문장을 완료했습니다. 이제 처음부터 복습할 수 있습니다.'])
 }
