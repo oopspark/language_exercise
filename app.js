@@ -11,44 +11,16 @@ const sentences = [
   {"text": "星星从云层中露了出来。", "pinyin": "xīng xing cóng yún céng zhōng lòu le chū lái", "meaning": "Stars peek out from behind the clouds."},
   {"text": "睡觉前我喝了一杯热茶。", "pinyin": "shuì jiào qián wǒ hē le yì bēi rè chá", "meaning": "I had a cup of hot tea before bed."}
 ]
-const words = [
-  {"text": "阳光", "pinyin": "yáng guāng", "meaning": "Sunlight"},
-  {"text": "大海", "pinyin": "dà hǎi", "meaning": "Ocean"},
-  {"text": "彩虹", "pinyin": "cǎi hóng", "meaning": "Rainbow"},
-  {"text": "散步", "pinyin": "sàn bù", "meaning": "To take a walk"},
-  {"text": "白云", "pinyin": "bái yún", "meaning": "White clouds"},
-  {"text": "微风", "pinyin": "wēi fēng", "meaning": "Gentle breeze"},
-  {"text": "沙子", "pinyin": "shā zi", "meaning": "Sand"},
-  {"text": "天空", "pinyin": "tiān kōng", "meaning": "Sky"},
-  {"text": "星光", "pinyin": "xīng guāng", "meaning": "Starlight"},
-  {"text": "森林", "pinyin": "sēn lín", "meaning": "Forest"},
-  {"text": "大树", "pinyin": "dà shù", "meaning": "Big tree"},
-  {"text": "春天", "pinyin": "chūn tiān", "meaning": "Spring"},
-  {"text": "叶子", "pinyin": "yè zi", "meaning": "Leaf"},
-  {"text": "心情", "pinyin": "xīn qíng", "meaning": "Mood"},
-  {"text": "旅行", "pinyin": "lǚ xíng", "meaning": "To travel"}
-]
-const input = $('#entry'), mode = $('#mode'), dialog = $('dialog')
+const input = $('#entry'), dialog = $('dialog')
 let items, index, start, total, hits, composing=false
 const records=JSON.parse(localStorage.getItem('tadak')||'[]')
 function reset(shuffle=true){
- const list=[...(mode.selectedIndex===1?words:sentences)]
+ const list=[...sentences]
  if(shuffle) for(let i=list.length-1;i>0;i--){
    const j=Math.floor(Math.random()*(i+1))
    ;[list[i],list[j]]=[list[j],list[i]]
  }
- const size=mode.selectedIndex===2?2:1
- items=Array.from({length:5},(_,i)=>{
-   const group=list.slice(i*size,(i+1)*size)
-   return {
-     text:group.map(item=>item.text).join(''),
-     meaning:group.map(item=>item.meaning).join(' '),
-     tones:group.flatMap(({text,pinyin})=>{
-       const syllables=pinyin.split(' ')
-       return Array.from(text,(_,i)=>syllables[i])
-     })
-   }
- })
+ items=list.slice(0,5)
  index=start=total=hits=0
  prepare()
 }
@@ -56,9 +28,9 @@ function prepare(){
  input.value=''
  $('#meaning').textContent=items[index].meaning
  composing=false
- $('#count').textContent=(mode.selectedIndex===1?'단어 ':'문장 ')+(index+1)+' / 5'
+ $('#count').textContent='문장 '+(index+1)+' / 5'
  $('progress').value=index
- $('#next').innerHTML=(index===4?'결과 보기':mode.selectedIndex===1?'다음 단어':'다음 문장')+' <kbd>↵</kbd>'
+ $('#next').innerHTML=(index===4?'결과 보기':'다음 문장')+' <kbd>↵</kbd>'
  render()
 }
 function measure(){
@@ -77,7 +49,7 @@ function measure(){
 }
 function render(){
  const target=items[index].text, value=input.value
- const tones=items[index].tones
+ const tones=items[index].pinyin.split(' ')
  $('#prompt').lang=input.lang
  $('#prompt').replaceChildren(...[...target].map((c,i)=>{
    const span=document.createElement('span')
@@ -113,7 +85,7 @@ function next(){
  const {correct,length}=measure()
  hits=correct;total=length
  if(++index<5)return prepare()
- const result='中文 · '+mode.value+' · '+$('#speed').textContent+' '+$('#unit').textContent+' · '+Math.round(hits*100/total)+'% · '+$('#timer').textContent
+ const result='中文 · '+$('#speed').textContent+' '+$('#unit').textContent+' · '+Math.round(hits*100/total)+'% · '+$('#timer').textContent
  records.unshift(new Date().toLocaleDateString('ko-KR')+'\n'+result)
  localStorage.setItem('tadak',JSON.stringify(records.slice(0,100)))
  reset()
@@ -127,7 +99,7 @@ input.onkeydown=e=>{
 }
 $('#next').onclick=next
 $('#reset').onclick=()=>{reset();input.focus()}
-mode.onchange=()=>reset()
+
 $('#records').onclick=()=>show('연습 기록',records.length?records:['아직 완료한 연습이 없습니다.'])
 $('#close').onclick=()=>dialog.close()
 document.body.classList.toggle('dark',localStorage.theme==='dark')
