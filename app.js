@@ -28,7 +28,7 @@ function pinyinFor(text){
 }
 const input = $('#entry'), mode = $('#mode'), dialog = $('dialog')
 const tabs = [...$('#languages').children]
-let lang=0, items, index, start, total, hits, strokes, composing=false
+let lang=new URLSearchParams(location.search).get('lang')==='zh'?2:0, items, index, start, total, hits, strokes, composing=false
 const records=JSON.parse(localStorage.getItem('tadak')||'[]')
 function reset(shuffle=true){
  const list=mode.selectedIndex===1?words[lang].split(' '):[...sets[lang]]
@@ -80,11 +80,13 @@ function render(){
    span.textContent=c
    span.className=i===value.length?'current':i<value.length?(value[i]===c?'good':'bad'):''
    if(tones[i]){
-     const ruby=document.createElement('ruby')
-     const rt=document.createElement('rt')
-     rt.textContent=tones[i]
-     ruby.append(span,rt)
-     return ruby
+     const pair=document.createElement('span')
+     pair.className='syllable'
+     const tone=document.createElement('small')
+     tone.lang='zh-Latn'
+     tone.textContent=tones[i]
+     pair.append(tone,span)
+     return pair
    }
    return span
  }))
