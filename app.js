@@ -1,55 +1,44 @@
 const $ = s => document.querySelector(s)
-const sentences = [
-  {"text": "阳光透过树叶洒在地上。", "pinyin": "yáng guāng tòu guò shù yè sǎ zài dì shang", "meaning": "Sunlight filters through the leaves and falls on the ground."},
-  {"text": "每天走一小步也能走得很远。", "pinyin": "měi tiān zǒu yì xiǎo bù yě néng zǒu de hěn yuǎn", "meaning": "Even a small step every day can take you a long way."},
-  {"text": "雨后的空气很清新。", "pinyin": "yǔ hòu de kōng qì hěn qīng xīn", "meaning": "The air is fresh after the rain."},
-  {"text": "窗外是一片绿色的田野。", "pinyin": "chuāng wài shì yí piàn lǜ sè de tián yě", "meaning": "A green field stretches beyond the window."},
-  {"text": "今天早上我出去散步了。", "pinyin": "jīn tiān zǎo shang wǒ chū qù sàn bù le", "meaning": "I went out for a walk this morning."},
-  {"text": "微风吹响了窗边的风铃。", "pinyin": "wēi fēng chuī xiǎng le chuāng biān de fēng líng", "meaning": "A gentle breeze sets the wind chimes by the window ringing."},
-  {"text": "月光照在平静的湖面上。", "pinyin": "yuè guāng zhào zài píng jìng de hú miàn shàng", "meaning": "Moonlight shines on the still surface of the lake."},
-  {"text": "我喜欢一边听歌一边做饭。", "pinyin": "wǒ xǐ huan yì biān tīng gē yì biān zuò fàn", "meaning": "I like listening to music while I cook."},
-  {"text": "星星从云层中露了出来。", "pinyin": "xīng xing cóng yún céng zhōng lòu le chū lái", "meaning": "Stars peek out from behind the clouds."},
-  {"text": "睡觉前我喝了一杯热茶。", "pinyin": "shuì jiào qián wǒ hē le yì bēi rè chá", "meaning": "I had a cup of hot tea before bed."}
-]
 const input = $('#entry'), dialog = $('dialog')
-let items, index, start, total, hits, composing=false
+const key='tadak-hsk5-v1'
+const items=sentences
 const records=JSON.parse(localStorage.getItem('tadak')||'[]')
-function reset(shuffle=true){
- const list=[...sentences]
- if(shuffle) for(let i=list.length-1;i>0;i--){
-   const j=Math.floor(Math.random()*(i+1))
-   ;[list[i],list[j]]=[list[j],list[i]]
- }
- items=list.slice(0,5)
- index=start=total=hits=0
- prepare()
-}
+let completed=Number(localStorage.getItem(key))||0
+let index=completed%items.length, start, composing=false
+
 function prepare(){
+ start=0
+ const item=items[index]
+ $('#word').textContent=item.word
+ $('#reading').textContent=item.reading
+ $('#definition').textContent=item.definition
+ const percent=(100*completed/items.length).toFixed(2)
+ $('#status').textContent='학습 완료 '+completed.toLocaleString()+' / '+items.length.toLocaleString()+' · '+percent+'%'
+ $('progress').max=items.length
+ $('progress').value=completed
+ $('#count').textContent=(completed===items.length?'복습':'학습 단어')+' · '+(index+1)
+ $('#next').innerHTML='다음 문장 <kbd>↵</kbd>'
  input.value=''
- $('#meaning').textContent=items[index].meaning
+ $('#meaning').textContent=item.meaning
  composing=false
- $('#count').textContent='문장 '+(index+1)+' / 5'
- $('progress').value=index
- $('#next').innerHTML=(index===4?'결과 보기':'다음 문장')+' <kbd>↵</kbd>'
  render()
 }
 function measure(){
  const target=items[index].text, value=input.value
- let correct=hits
+ let correct=0
  for(let i=0;i<value.length;i++)if(value[i]===target[i]){
    correct++
  }
- const length=total+Math.max(value.length,target.length)
- const typed=total+value.length
+ const typed=value.length
  const seconds=start?(performance.now()-start)/1000:0
  $('#speed').textContent=Math.round(correct*60/Math.max(seconds,1))
  $('#accuracy').textContent=typed?Math.round(correct*100/typed):100
  $('#timer').textContent=[seconds/60,seconds%60].map(n=>String(Math.floor(n)).padStart(2,'0')).join(':')
- return {correct,length}
 }
 function render(){
  const target=items[index].text, value=input.value
- const tones=items[index].pinyin.split(' ')
+ const {tones,word}=items[index]
+ const offset=target.indexOf(word)
  $('#prompt').lang=input.lang
  $('#prompt').replaceChildren(...[...target].map((c,i)=>{
    const span=document.createElement('span')
@@ -57,7 +46,7 @@ function render(){
    span.className=i===value.length?'current':i<value.length?(value[i]===c?'good':'bad'):''
    if(tones[i]){
      const pair=document.createElement('span')
-     pair.className='syllable'
+     pair.className=i>=offset&&i<offset+word.length?'syllable highlight':'syllable'
      const tone=document.createElement('small')
      tone.lang='zh-Latn'
      tone.textContent=tones[i]
@@ -66,7 +55,7 @@ function render(){
    }
    return span
  }))
- $('#hint').textContent=!start?'첫 글자를 입력하면 시간이 시작됩니다':value===target?'잘했어요! Enter를 눌러 주세요':value.length>=target.length?'오타를 수정하거나 Enter로 넘어가세요':'입력 후 Enter를 눌러 주세요'
+ $('#hint').textContent=!start?'첫 글자를 입력하면 시간이 시작됩니다':value===target?'잘했어요! Enter를 눌러 주세요':value.length>=target.length?'오타를 수정해 주세요':'문장 부호까지 정확히 입력해 주세요'
  measure()
 }
 function begin(){if(!start)start=performance.now()}
@@ -82,14 +71,23 @@ function show(title,lines){
 function next(){
  input.focus()
  if(composing||!input.value)return
- const {correct,length}=measure()
- hits=correct;total=length
- if(++index<5)return prepare()
- const result='中文 · '+$('#speed').textContent+' '+$('#unit').textContent+' · '+Math.round(hits*100/total)+'% · '+$('#timer').textContent
- records.unshift(new Date().toLocaleDateString('ko-KR')+'\n'+result)
- localStorage.setItem('tadak',JSON.stringify(records.slice(0,100)))
- reset()
- show('연습 완료',[result])
+ if(input.value!==items[index].text){
+   $('#hint').textContent='문장 부호까지 정확히 입력해야 완료됩니다'
+   return
+ }
+ measure()
+ const result=items[index].word+' · '+$('#speed').textContent+' CPM · '+$('#timer').textContent
+ records.unshift(new Date().toLocaleDateString('ko-KR')+' · '+result)
+ records.length=Math.min(100,records.length)
+ localStorage.setItem('tadak',JSON.stringify(records))
+ const learning=completed<items.length
+ if(learning){
+   completed=Math.max(index+1,Number(localStorage.getItem(key))||0)
+   localStorage.setItem(key,String(completed))
+ }
+ index=(learning?completed:index+1)%items.length
+ prepare()
+ if(learning&&completed===items.length)show('HSK 5급 학습 완료',['모든 문장을 완료했습니다. 이제 처음부터 복습할 수 있습니다.'])
 }
 input.onkeydown=e=>{
  if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){
@@ -98,10 +96,10 @@ input.onkeydown=e=>{
  }
 }
 $('#next').onclick=next
-$('#reset').onclick=()=>{reset();input.focus()}
+$('#reset').onclick=()=>{prepare();input.focus()}
 
 $('#records').onclick=()=>show('연습 기록',records.length?records:['아직 완료한 연습이 없습니다.'])
 $('#close').onclick=()=>dialog.close()
 document.body.classList.toggle('dark',localStorage.theme==='dark')
 $('#theme').onclick=()=>localStorage.theme=document.body.classList.toggle('dark')?'dark':'light'
-reset(false)
+prepare()
